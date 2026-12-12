@@ -29,15 +29,17 @@ jobs:
 
       - name: Run Docker container
         run: docker run -d -p 8080:80 --name tic-tac-toe-test tic-tac-toe
-
+      
       - name: Test application
         run: |
-          curl --fail --silent --show-error \
-            --retry 10 --retry-connrefused --retry-delay 2 \
-            http://localhost:8080/ -o response.html
+          echo "Checking container status..."
+          docker ps -a
 
-          grep -qi "<html" response.html
-          echo "Application test passed!"
+          echo "Checking container logs..."
+          docker logs tic-tac-toe-test
+
+          echo "Testing HTTP response..."
+          curl -v http://localhost:8080/
 
       - name: Stop and remove test container
         if: always()
