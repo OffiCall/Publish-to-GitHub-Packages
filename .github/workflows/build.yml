@@ -20,5 +20,17 @@ jobs:
           test -f Dockerfile
           echo "Application files found!"
 
+      - name: Test HTML
+        run: |
+          grep -qi "<html" index.html
+          echo "HTML test passed!"
+
       - name: Build Docker image
         run: docker build -t tic-tac-toe .
+
+      - name: Test Docker image
+        run: |
+          docker run -d -p 8080:80 --name tic-tac-toe-test tic-tac-toe
+          sleep 3
+          curl --fail http://localhost:8080
+          docker stop tic-tac-toe-test
