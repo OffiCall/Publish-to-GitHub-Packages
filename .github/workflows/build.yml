@@ -27,6 +27,22 @@ jobs:
       - name: Build Docker image
         run: docker build -t tic-tac-toe .
 
+      - name: Run Docker container
+        run: docker run -d -p 8080:80 --name tic-tac-toe-test tic-tac-toe
+
+      - name: Test application
+        run: |
+          curl --fail --silent --show-error \
+            --retry 10 --retry-connrefused --retry-delay 2 \
+            http://localhost:8080/ -o response.html
+
+          grep -qi "<html" response.html
+          echo "Application test passed!"
+
+      - name: Stop and remove test container
+        if: always()
+        run: docker rm -f tic-tac-toe-test || true
+
       - name: Login to GitHub Container Registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
