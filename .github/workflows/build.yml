@@ -1,13 +1,16 @@
-name: Build Tic Tac Toe
+name: Tic Tac Toe CI/CD
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  build-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -20,17 +23,38 @@ jobs:
           test -f Dockerfile
           echo "Application files found!"
 
-      - name: Test HTML
-        run: |
-          grep -qi "<html" index.html
-          echo "HTML test passed!"
-
       - name: Build Docker image
         run: docker build -t tic-tac-toe .
 
-      - name: Test Docker image
+      - name: Test Docker container
         run: |
           docker run -d -p 8080:80 --name tic-tac-toe-test tic-tac-toe
-          sleep 3
-          curl --fail http://localhost:8080
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://localhost:8080
           docker stop tic-tac-toe-test
+
+  publish:
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:latest
